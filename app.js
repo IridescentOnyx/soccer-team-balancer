@@ -42,6 +42,28 @@ function shuffle(array) {
   return copy;
 }
 
+// ---------- Saving players in the browser (localStorage) ----------
+// localStorage only stores text, so we turn the array into text
+// with JSON.stringify, and back into an array with JSON.parse.
+
+const STORAGE_KEY = "soccer-players";
+
+function savePlayers() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+}
+
+function loadPlayers() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved === null) {
+    return []; // nothing saved yet
+  }
+  try {
+    return JSON.parse(saved);
+  } catch (error) {
+    return []; // saved text was broken, so start fresh
+  }
+}
+
 // ---------- Adding and removing players ----------
 
 function addPlayer(name, skill) {
@@ -62,12 +84,14 @@ function addPlayer(name, skill) {
   }
 
   players.push({ name: name, skill: skill });
+  savePlayers();
   showMessage("");
   renderPlayers();
 }
 
 function removePlayer(index) {
   players.splice(index, 1); // remove 1 item at that position
+  savePlayers();
   renderPlayers();
 }
 
@@ -193,5 +217,6 @@ makeTeamsButton.addEventListener("click", () => {
   renderTeams(makeTeams(players, teamCount));
 });
 
-// Draw the (empty) list once when the page first loads
+// When the page first loads, bring back any saved players and draw them
+players = loadPlayers();
 renderPlayers();
