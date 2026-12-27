@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pickup Soccer Team Balancer</title>
+  <!-- Load our styles -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- Load our JavaScript. "defer" waits until the page is built before running it. -->
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>⚽ Pickup Soccer Team Balancer</h1>
+
+    <!-- 1. Add a player -->
+    <section class="card">
+      <h2>Add a Player</h2>
+      <form id="player-form">
+        <label>
+          Name
+          <input type="text" id="player-name" placeholder="e.g. Sam" required>
+        </label>
+        <label>
+          Skill
+          <select id="player-skill">
+            <option value="1">1 – Beginner</option>
+            <option value="2">2</option>
+            <option value="3" selected>3 – Average</option>
+            <option value="4">4</option>
+            <option value="5">5 – Star</option>
+          </select>
+        </label>
+        <button type="submit">Add Player</button>
+      </form>
+    </section>
+
+    <!-- 2. The list of players (filled in by app.js) -->
+    <section class="card">
+      <h2>Players (<span id="player-count">0</span>)</h2>
+      <ul id="player-list"></ul>
+      <p id="empty-note" class="muted">No players yet. Add some above!</p>
+    </section>
+
+    <!-- 3. Pick the number of teams and make them -->
+    <section class="card">
+      <div class="controls">
+        <label>
+          Number of teams
+          <select id="team-count">
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </label>
+        <button type="button" id="make-teams">Make Teams</button>
+      </div>
+      <!-- Error messages show up here -->
+      <p id="message" class="message"></p>
+    </section>
+
+    <!-- 4. The results (filled in by app.js) -->
+    <div id="teams" class="teams"></div>
+  </main>
+</body>
+</html>
