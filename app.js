@@ -20,6 +20,7 @@ const makeTeamsButton = document.getElementById("make-teams");
 const message = document.getElementById("message");
 const teamsArea = document.getElementById("teams");
 const copyButton = document.getElementById("copy-teams");
+const clearAllButton = document.getElementById("clear-all");
 
 // The most recent teams we made (so the Copy button knows what to copy)
 let lastTeams = [];
@@ -127,6 +128,26 @@ function renderPlayers() {
   playerCount.textContent = players.length;
   // Show the "No players yet" note only when the list is empty
   emptyNote.hidden = players.length > 0;
+  // Show the "Clear All" button only when there's something to clear
+  clearAllButton.hidden = players.length === 0;
+}
+
+function clearAllPlayers() {
+  // confirm() shows a pop-up with OK / Cancel and gives back true or false
+  const sure = confirm(`Remove all ${players.length} players? This can't be undone.`);
+  if (!sure) {
+    return; // they pressed Cancel, so do nothing
+  }
+
+  players = [];
+  savePlayers();
+  renderPlayers();
+
+  // The old teams don't make sense anymore, so clear them too
+  lastTeams = [];
+  teamsArea.innerHTML = "";
+  copyButton.hidden = true;
+  showMessage("");
 }
 
 // ---------- The balancing logic ----------
@@ -260,6 +281,9 @@ makeTeamsButton.addEventListener("click", () => {
 
 // When "Copy Teams" is clicked
 copyButton.addEventListener("click", copyTeams);
+
+// When "Clear All" is clicked
+clearAllButton.addEventListener("click", clearAllPlayers);
 
 // When the page first loads, bring back any saved players and draw them
 players = loadPlayers();

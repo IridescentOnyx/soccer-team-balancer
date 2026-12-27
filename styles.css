@@ -122,6 +122,18 @@ button.remove:hover {
   color: var(--error);
 }
 
+/* A red-outlined button, since it deletes things */
+button.clear-all {
+  margin-top: 12px;
+  background: white;
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+button.clear-all:hover {
+  background: #fdecea;
+}
+
 .muted {
   color: var(--muted);
   margin: 0;
