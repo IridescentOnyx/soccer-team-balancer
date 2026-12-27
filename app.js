@@ -19,6 +19,10 @@ const teamCountSelect = document.getElementById("team-count");
 const makeTeamsButton = document.getElementById("make-teams");
 const message = document.getElementById("message");
 const teamsArea = document.getElementById("teams");
+const copyButton = document.getElementById("copy-teams");
+
+// The most recent teams we made (so the Copy button knows what to copy)
+let lastTeams = [];
 
 // ---------- Helper functions ----------
 
@@ -193,6 +197,40 @@ function renderTeams(teams) {
   });
 }
 
+// ---------- Copying the teams as text ----------
+
+// Turn the teams into plain text, ready to paste into a group chat:
+//   Team 1 (total 9)
+//   - Sam
+//   - Ana
+function teamsToText(teams) {
+  const blocks = teams.map((team, i) => {
+    const names = team.players.map((player) => "- " + player.name);
+    return `Team ${i + 1} (total ${team.total})\n` + names.join("\n");
+  });
+  return "⚽ Today's teams\n\n" + blocks.join("\n\n");
+}
+
+function copyTeams() {
+  const text = teamsToText(lastTeams);
+
+  // navigator.clipboard.writeText copies text. It takes a moment,
+  // so it gives back a "promise": .then runs if it worked,
+  // .catch runs if it failed.
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      copyButton.textContent = "✓ Copied!";
+      // After 2 seconds, change the button back
+      setTimeout(() => {
+        copyButton.textContent = "📋 Copy Teams";
+      }, 2000);
+    })
+    .catch(() => {
+      showMessage("Sorry, couldn't copy. Try selecting the teams and copying by hand.");
+    });
+}
+
 // ---------- Event listeners (react to the user) ----------
 
 // When the form is submitted (button click or Enter key)
@@ -210,12 +248,18 @@ makeTeamsButton.addEventListener("click", () => {
   if (players.length < teamCount) {
     showMessage(`Add at least ${teamCount} players for ${teamCount} teams.`);
     teamsArea.innerHTML = "";
+    copyButton.hidden = true; // no teams, so nothing to copy
     return;
   }
 
   showMessage("");
-  renderTeams(makeTeams(players, teamCount));
+  lastTeams = makeTeams(players, teamCount);
+  renderTeams(lastTeams);
+  copyButton.hidden = false; // teams exist now, so show the Copy button
 });
+
+// When "Copy Teams" is clicked
+copyButton.addEventListener("click", copyTeams);
 
 // When the page first loads, bring back any saved players and draw them
 players = loadPlayers();

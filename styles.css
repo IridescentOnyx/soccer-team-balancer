@@ -164,6 +164,12 @@ button.remove:hover {
   font-size: 0.9rem;
 }
 
+/* ---------- Copy Teams button ---------- */
+.copy-row {
+  text-align: center;
+  margin-top: 16px;
+}
+
 /* ---------- Small screens: stack the form fields ---------- */
 @media (max-width: 500px) {
   form,
