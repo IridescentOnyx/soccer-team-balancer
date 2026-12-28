@@ -149,25 +149,124 @@ button.clear-all:hover {
 /* ---------- Team result cards ---------- */
 .teams {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
 .team {
-  background: var(--green-light);
-  border-top: 5px solid var(--green);
+  background: white;
+  border-top: 6px solid var(--green); /* app.js swaps in the bib color */
   border-radius: 10px;
-  padding: 12px 16px;
+  padding: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .team h3 {
   margin: 0 0 8px;
-  color: var(--green-dark);
+  color: var(--text);
 }
 
-.team ul {
-  margin: 0;
-  padding-left: 18px;
+/* ---------- The mini soccer field ---------- */
+.field {
+  position: relative; /* lets the lines and players sit on top of it */
+  aspect-ratio: 3 / 4; /* taller than wide, like a pitch seen from above */
+  border: 2px solid rgba(255, 255, 255, 0.85); /* the touchlines */
+  border-radius: 6px;
+  overflow: hidden;
+  /* Mowed-grass stripes: two greens that repeat */
+  background: repeating-linear-gradient(
+    to bottom,
+    #3a9d5d 0,
+    #3a9d5d 12.5%,
+    #348f54 12.5%,
+    #348f54 25%
+  );
+}
+
+/* Chalk lines: the empty divs from app.js, drawn with white borders */
+.halfway,
+.center-circle,
+.box {
+  position: absolute;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.halfway {
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-width: 2px 0 0 0; /* top border only = a line across */
+}
+
+.center-circle {
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%); /* center it exactly */
+}
+
+.box {
+  left: 25%;
+  width: 50%;
+  height: 13%;
+}
+
+.box.top {
+  top: -2px;
+}
+
+.box.bottom {
+  bottom: -2px;
+}
+
+/* The players sit in rows on top of the lines */
+.rows {
+  position: absolute;
+  inset: 6% 3%;
+  display: flex;
+  flex-direction: column-reverse; /* first row (defense) at the bottom */
+  justify-content: space-around;
+}
+
+.row {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 32%;
+}
+
+/* The round jersey dot with initials */
+.dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.8rem;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* The player's name under the dot */
+.player-name {
+  margin-top: 3px;
+  max-width: 100%;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: white;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); /* readable on grass */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; /* long names end in "…" */
 }
 
 .team-stats {
