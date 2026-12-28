@@ -190,15 +190,18 @@ function makeTeams(playerArray, teamCount) {
   return teams;
 }
 
-// ---------- Drawing the teams on mini soccer fields ----------
+// ---------- Drawing the matchup: both teams on one field ----------
+// Teams 1 and 2 face each other on one shared field, like a TV lineup
+// screen before kickoff. Any extra teams (3 and 4) wait on the bench.
 
 // Pickup-style bib colors, one per team (in order).
 // "text" is the color of the initials, so they're readable on the bib.
+// "edge" (only for White) is used for card edges, since white on white is invisible.
 const BIBS = [
   { name: "Red", color: "#e53935", text: "white" },
   { name: "Blue", color: "#1e63d6", text: "white" },
   { name: "Yellow", color: "#fdd835", text: "#222" },
-  { name: "White", color: "#fafafa", text: "#222" },
+  { name: "White", color: "#fafafa", text: "#222", edge: "#c3cbc6" },
 ];
 
 // "Sam Lee" → "SL", "ana" → "AN"
@@ -210,7 +213,7 @@ function getInitials(name) {
   return name.slice(0, 2).toUpperCase();
 }
 
-// How many players go in each row, from the back (defense) to the front.
+// How many players go in each line, from the back (defense) to the front.
 // Example: 5 players → [2, 2, 1] = 2 at the back, 2 in the middle, 1 up front.
 function formationRows(count) {
   const formations = {
@@ -226,7 +229,7 @@ function formationRows(count) {
   if (formations[count]) {
     return formations[count];
   }
-  // Bigger teams: rows of 3, with whatever is left over up front
+  // Bigger teams: lines of 3, with whatever is left over up front
   const rows = [];
   for (let left = count; left > 0; left -= 3) {
     rows.push(Math.min(3, left));
@@ -234,81 +237,171 @@ function formationRows(count) {
   return rows;
 }
 
-// Make one jersey dot with the player's initials and name under it
-function makePlayerDot(player, bib) {
-  const wrap = document.createElement("div");
-  wrap.className = "player";
+// A team's average skill with one decimal, like "2.8"
+function averageSkill(team) {
+  return (team.total / team.players.length).toFixed(1);
+}
 
+// A round jersey dot showing the player's initials in the bib color
+function makeDot(player, bib) {
   const dot = document.createElement("div");
   dot.className = "dot";
   dot.textContent = getInitials(player.name);
   dot.style.background = bib.color;
   dot.style.color = bib.text;
   dot.title = `${player.name} (skill ${player.skill})`;
+  return dot;
+}
+
+// A player on the field: jersey dot with their name under it
+function makeFieldPlayer(player, bib) {
+  const wrap = document.createElement("div");
+  wrap.className = "player";
 
   const label = document.createElement("div");
   label.className = "player-name";
   label.textContent = player.name;
 
-  wrap.append(dot, label);
+  wrap.append(makeDot(player, bib), label);
   return wrap;
 }
 
-// Make the green field with chalk lines and the players on it
-function makeField(team, bib) {
-  const field = document.createElement("div");
-  field.className = "field";
-
-  // Chalk markings: halfway line, center circle, and a goal box at each end.
-  // They're empty divs; styles.css draws them with borders.
-  ["halfway", "center-circle", "box top", "box bottom"].forEach((name) => {
-    const line = document.createElement("div");
-    line.className = name;
-    field.append(line);
-  });
-
-  // Put the players into rows. The strongest players are first in the
-  // list, so they go to the back row.
-  const rowsBox = document.createElement("div");
-  rowsBox.className = "rows";
+// One team's half of the field. side is "home" (Team 1) or "away" (Team 2).
+// The strongest players are first in the list, so they go in the back line.
+function makeHalf(team, bib, side) {
+  const half = document.createElement("div");
+  half.className = "half " + side;
 
   let next = 0; // which player we're up to
   formationRows(team.players.length).forEach((size) => {
-    const row = document.createElement("div");
-    row.className = "row";
+    const line = document.createElement("div");
+    line.className = "line";
     for (let i = 0; i < size; i++) {
-      row.append(makePlayerDot(team.players[next], bib));
+      line.append(makeFieldPlayer(team.players[next], bib));
       next++;
     }
-    rowsBox.append(row);
+    half.append(line);
   });
 
-  field.append(rowsBox);
-  return field;
+  return half;
 }
 
-// Draw one card per team: heading, field, and skill stats
+// One side of the bar above the field: color, name, total, and info
+function makeScoreSide(team, bib, side) {
+  const box = document.createElement("div");
+  box.className = "score-side " + side;
+
+  const top = document.createElement("div");
+  top.className = "score-top";
+
+  const swatch = document.createElement("span");
+  swatch.className = "swatch";
+  swatch.style.background = bib.color;
+
+  const name = document.createElement("span");
+  name.className = "team-name";
+  name.textContent = bib.name.toUpperCase();
+
+  const total = document.createElement("span");
+  total.className = "team-total";
+  total.textContent = team.total;
+  total.title = "Total skill";
+
+  top.append(swatch, name, total);
+
+  const info = document.createElement("div");
+  info.className = "team-info";
+  info.textContent = `${team.players.length} players · avg ${averageSkill(team)}`;
+
+  box.append(top, info);
+  return box;
+}
+
+// The bar above the field: "RED 14  VS  15 BLUE"
+function makeScorebar(home, away) {
+  const bar = document.createElement("div");
+  bar.className = "scorebar";
+
+  const vs = document.createElement("div");
+  vs.className = "vs";
+  vs.textContent = "VS";
+
+  bar.append(makeScoreSide(home, BIBS[0], "home"), vs, makeScoreSide(away, BIBS[1], "away"));
+  return bar;
+}
+
+// The shared field: chalk lines, then Team 1's half and Team 2's half
+function makePitch(home, away) {
+  const pitch = document.createElement("div");
+  pitch.className = "pitch";
+
+  // Chalk markings are empty divs; styles.css draws them with borders
+  ["halfway", "center-circle", "center-spot", "box home", "box away"].forEach((name) => {
+    const mark = document.createElement("div");
+    mark.className = name;
+    pitch.append(mark);
+  });
+
+  pitch.append(makeHalf(home, BIBS[0], "home"), makeHalf(away, BIBS[1], "away"));
+  return pitch;
+}
+
+// Teams 3 and 4 (if any) wait here for their turn
+function makeBench(teams) {
+  const bench = document.createElement("div");
+  bench.className = "bench";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "⏳ Next up (winner stays on)";
+  bench.append(heading);
+
+  // slice(2) skips Teams 1 and 2, who are already on the field
+  teams.slice(2).forEach((team, i) => {
+    const number = i + 3; // Team 3, Team 4
+    const bib = BIBS[number - 1];
+
+    const card = document.createElement("div");
+    card.className = "bench-team";
+    card.style.borderLeftColor = bib.edge || bib.color; // "||" means: use edge if there is one, otherwise color
+
+    const title = document.createElement("h4");
+    title.textContent = `Team ${number} · ${bib.name}`;
+
+    const stats = document.createElement("span");
+    stats.className = "bench-stats";
+    stats.textContent = ` Total ${team.total} · avg ${averageSkill(team)}`;
+    title.append(stats);
+
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    team.players.forEach((player) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      const name = document.createElement("span");
+      name.textContent = player.name;
+      chip.append(makeDot(player, bib), name);
+      chips.append(chip);
+    });
+
+    card.append(title, chips);
+    bench.append(card);
+  });
+
+  return bench;
+}
+
+// Draw the matchup (and the bench, when there are more than 2 teams)
 function renderTeams(teams) {
   teamsArea.innerHTML = "";
 
-  teams.forEach((team, i) => {
-    const bib = BIBS[i];
+  const matchup = document.createElement("div");
+  matchup.className = "matchup";
+  matchup.append(makeScorebar(teams[0], teams[1]), makePitch(teams[0], teams[1]));
+  teamsArea.append(matchup);
 
-    const card = document.createElement("div");
-    card.className = "team";
-    card.style.borderTopColor = bib.color; // card edge matches the bib color
-
-    const heading = document.createElement("h3");
-    heading.textContent = `Team ${i + 1} · ${bib.name}`;
-
-    const footer = document.createElement("p");
-    footer.className = "team-stats";
-    const average = (team.total / team.players.length).toFixed(1);
-    footer.textContent = `Total: ${team.total} · Avg: ${average}`;
-
-    card.append(heading, makeField(team, bib), footer);
-    teamsArea.append(card);
-  });
+  if (teams.length > 2) {
+    teamsArea.append(makeBench(teams));
+  }
 }
 
 // ---------- Copying the teams as text ----------
