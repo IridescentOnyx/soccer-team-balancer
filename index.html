@@ -4,22 +4,47 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pickup Soccer Team Balancer</title>
+  <!-- Colors the phone's browser bar to match the dark page -->
+  <meta name="theme-color" content="#111312">
+
+  <!-- One clean font for everything: Inter (free, from Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <!-- Load our styles -->
   <link rel="stylesheet" href="styles.css">
   <!-- Load our JavaScript. "defer" waits until the page is built before running it. -->
   <script src="app.js" defer></script>
 </head>
 <body>
+  <!-- The reactive dot background, drawn by app.js. It sits behind everything. -->
+  <canvas id="bg" aria-hidden="true"></canvas>
+
   <main>
-    <h1>⚽ Pickup Soccer Team Balancer</h1>
+    <!-- App header: a small logo and the title -->
+    <header class="app-header">
+      <div class="logo" aria-hidden="true">
+        <!-- A tiny soccer field drawn with SVG shapes -->
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <circle cx="12" cy="12" r="2.5" />
+        </svg>
+      </div>
+      <div>
+        <h1>Pickup Soccer Team Balancer</h1>
+        <p class="subtitle">Add players, rate their skill, and get fair teams.</p>
+      </div>
+    </header>
 
     <!-- 1. Add a player -->
-    <section class="card">
-      <h2>Add a Player</h2>
+    <section class="panel">
+      <h2 class="panel-title">Add a player</h2>
       <form id="player-form">
         <label>
           Name
-          <input type="text" id="player-name" placeholder="e.g. Sam" required>
+          <input type="text" id="player-name" placeholder="e.g. Sam" autocomplete="off" required>
         </label>
         <label>
           Skill
@@ -31,31 +56,45 @@
             <option value="5">5 – Star</option>
           </select>
         </label>
-        <button type="submit">Add Player</button>
+        <button type="submit">Add player</button>
       </form>
     </section>
 
     <!-- 2. The list of players (filled in by app.js) -->
-    <section class="card">
-      <h2>Players (<span id="player-count">0</span>)</h2>
+    <section class="panel">
+      <h2 class="panel-title">
+        Players
+        <span class="count" id="player-count">0</span>
+      </h2>
       <ul id="player-list"></ul>
-      <p id="empty-note" class="muted">No players yet. Add some above!</p>
+
+      <!-- Shown only when the list is empty -->
+      <div id="empty-note" class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+        </svg>
+        <p class="empty-title">No players yet</p>
+        <p class="empty-hint">Add at least 2 players above to make teams.</p>
+      </div>
+
       <!-- Only shown when there's at least one player -->
-      <button type="button" id="clear-all" class="clear-all" hidden>🗑️ Clear All</button>
+      <button type="button" id="clear-all" class="clear-all" hidden>Clear all players</button>
     </section>
 
     <!-- 3. Pick the number of teams and make them -->
-    <section class="card">
+    <section class="panel">
+      <h2 class="panel-title">Make teams</h2>
       <div class="controls">
         <label>
           Number of teams
           <select id="team-count">
-            <option value="2" selected>2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
+            <option value="2" selected>2 teams</option>
+            <option value="3">3 teams</option>
+            <option value="4">4 teams</option>
           </select>
         </label>
-        <button type="button" id="make-teams">Make Teams</button>
+        <button type="button" id="make-teams" class="primary">Make teams</button>
       </div>
       <!-- Error messages show up here -->
       <p id="message" class="message"></p>
@@ -66,8 +105,10 @@
 
     <!-- 5. Copy the results as text (hidden until teams are made) -->
     <div class="copy-row">
-      <button type="button" id="copy-teams" hidden>📋 Copy Teams</button>
+      <button type="button" id="copy-teams" hidden>Copy teams</button>
     </div>
+
+    <footer class="site-footer">Made for pickup games</footer>
   </main>
 </body>
 </html>

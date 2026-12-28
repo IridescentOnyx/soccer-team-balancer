@@ -1,11 +1,35 @@
-/* ---------- Colors we reuse (CSS variables) ---------- */
+/* ============================================================
+   Pickup Soccer Team Balancer: clean, calm "pro app" look
+   Rules we follow (from Refactoring UI):
+   - few colors: grays + one green accent (+ the team bib colors)
+   - one font (Inter), one corner size (--radius)
+   - spacing from a small scale: 4, 8, 12, 16, 20, 24, 32 px
+   ============================================================ */
+
+/* ---------- Colors, font, sizes (CSS variables) ---------- */
 :root {
-  --green: #2e8b57;
-  --green-dark: #1f6b41;
-  --green-light: #e8f5ee;
-  --text: #222;
-  --muted: #777;
-  --error: #c0392b;
+  /* Grays, from darkest to lightest (a hint of green keeps them warm) */
+  --bg: hsl(150 6% 7%); /* page */
+  --surface: hsl(150 5% 10%); /* cards */
+  --surface-2: hsl(150 5% 14%); /* buttons, chips */
+  --border: hsl(150 5% 18%);
+  --text: hsl(150 10% 94%);
+  --muted: hsl(150 5% 62%);
+
+  /* The one accent color, used only for the main action */
+  --accent: hsl(152 56% 45%);
+  --accent-hover: hsl(152 56% 51%);
+  --accent-text: hsl(152 60% 8%);
+
+  --gold: hsl(42 92% 60%); /* lit stars */
+  --danger: hsl(358 75% 66%);
+
+  --radius: 10px; /* every card, input and button uses this */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Two-part shadow: a tight one plus a soft one looks more real */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.25);
+
+  color-scheme: dark; /* makes dropdown menus dark too */
 }
 
 /* ---------- Page basics ---------- */
@@ -13,36 +37,108 @@
   box-sizing: border-box;
 }
 
+/* Anything with the "hidden" attribute stays hidden, even if a class
+   below gives it display: flex */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--text);
-  background: #f4f7f5;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased; /* crisper text on Mac/iPhone */
+}
+
+/* The reactive dot background: fixed behind the page, and it never
+   blocks clicks (pointer-events: none) */
+#bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
 main {
-  max-width: 700px;
+  position: relative;
+  z-index: 1; /* the page sits on top of the background */
+  max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 32px 16px 40px;
+}
+
+/* ---------- App header ---------- */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.logo {
+  display: grid;
+  place-items: center; /* centers the icon */
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.logo svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
 }
 
 h1 {
-  text-align: center;
-  color: var(--green-dark);
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
-h2 {
-  margin-top: 0;
-  font-size: 1.15rem;
+.subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
 }
 
-/* ---------- White boxes around each section ---------- */
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 16px 20px;
+/* ---------- Cards around each section ---------- */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
   margin-bottom: 16px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* The small player-count bubble next to "Players" */
+.count {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums; /* numbers all the same width */
 }
 
 /* ---------- Form fields ---------- */
@@ -57,8 +153,10 @@ form,
 label {
   display: flex;
   flex-direction: column;
-  font-size: 0.9rem;
-  gap: 4px;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 form label:first-child {
@@ -67,24 +165,100 @@ form label:first-child {
 
 input,
 select {
-  padding: 8px 10px;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  height: 42px;
+  padding: 0 12px;
+  font-family: var(--font);
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+input::placeholder {
+  color: hsl(150 5% 40%);
+}
+
+/* A soft green ring around the box you're typing in */
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px hsl(152 56% 45% / 0.25);
+}
+
+/* ---------- Buttons ---------- */
+/* Normal buttons are quiet gray, so the green one stands out */
 button {
-  padding: 9px 16px;
-  font-size: 1rem;
-  border: none;
-  border-radius: 6px;
-  background: var(--green);
-  color: white;
+  height: 42px;
+  padding: 0 16px;
+  font-family: var(--font);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
 button:hover {
-  background: var(--green-dark);
+  background: hsl(150 5% 18%);
+  border-color: hsl(150 5% 24%);
+}
+
+/* A visible ring when using the keyboard (Tab key) */
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The one main action: "Make teams" */
+button.primary {
+  flex: 1;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+
+button.primary:hover {
+  background: var(--accent-hover);
+}
+
+/* A quiet text-only button, since it's rarely needed */
+button.clear-all {
+  height: auto;
+  margin-top: 12px;
+  padding: 4px 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+}
+
+button.clear-all:hover {
+  color: var(--danger);
+  background: none;
+}
+
+/* The small ✕ next to each player */
+button.remove {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+}
+
+button.remove:hover {
+  color: var(--danger);
+  background: var(--surface-2);
 }
 
 /* ---------- Player list ---------- */
@@ -98,70 +272,107 @@ button:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #eee;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+#player-list li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Gray circle with initials */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 #player-list .name {
   flex: 1; /* push stars and button to the right */
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stars {
-  color: #f5a623;
-  letter-spacing: 2px;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 
-button.remove {
-  background: transparent;
+.stars .on {
+  color: var(--gold);
+}
+
+.stars .off {
+  color: hsl(150 5% 24%);
+}
+
+/* ---------- Empty state (no players yet) ---------- */
+.empty {
+  padding: 12px 0 4px;
+  text-align: center;
+}
+
+.empty svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+}
+
+.empty-title {
+  margin: 6px 0 0;
+  font-weight: 600;
+}
+
+.empty-hint {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
   color: var(--muted);
-  padding: 4px 8px;
-}
-
-button.remove:hover {
-  background: #fdecea;
-  color: var(--error);
-}
-
-/* A red-outlined button, since it deletes things */
-button.clear-all {
-  margin-top: 12px;
-  background: white;
-  color: var(--error);
-  border: 1px solid var(--error);
-}
-
-button.clear-all:hover {
-  background: #fdecea;
-}
-
-.muted {
-  color: var(--muted);
-  margin: 0;
 }
 
 /* ---------- Error message ---------- */
 .message {
-  color: var(--error);
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   min-height: 1.2em;
+  font-size: 0.9rem;
+  color: var(--danger);
 }
 
-/* ---------- The matchup: scoreboard bar + one shared field ---------- */
+.message:empty {
+  display: none; /* takes no space when there's no message */
+}
+
+/* ---------- The matchup card: scores + field ---------- */
 .matchup {
-  border-radius: 12px;
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  background: #0f2418; /* dark "broadcast" color behind the bar */
 }
 
-/* The bar above the field: RED 14 · VS · 15 BLUE */
+/* The bar above the field: both teams' totals */
 .scorebar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr; /* left side, VS, right side */
+  grid-template-columns: 1fr auto 1fr; /* left side, middle, right side */
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
-  color: white;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 .score-side.away {
@@ -179,112 +390,99 @@ button.clear-all:hover {
 }
 
 .swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid;
 }
 
 .team-name {
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-weight: 600;
 }
 
 .team-total {
-  margin: 0 6px;
-  padding: 2px 10px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 1.3rem;
-  font-weight: 800;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .team-info {
-  margin-top: 4px;
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
+/* "vs" with the skill gap under it */
 .vs {
-  font-weight: 800;
-  font-size: 0.85rem;
-  padding: 6px 10px;
-  border-radius: 50%;
-  background: white;
-  color: #0f2418;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
-/* ---------- The shared field (wide screens: sideways) ---------- */
+.gap {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+/* ---------- The field (flat, top-down; sideways on wide screens) ---------- */
+/* The field box has the same shape as the SVG drawing: 113 × 76 meters
+   (a 105 × 68 pitch plus a 4 m strip of grass around it) */
 .pitch {
-  position: relative; /* lets the chalk lines sit on top of it */
-  display: flex; /* home half on the left, away half on the right */
-  aspect-ratio: 16 / 10;
-  border: 2px solid rgba(255, 255, 255, 0.85); /* the touchlines */
-  margin: 0 10px 10px;
-  border-radius: 4px;
+  position: relative;
+  aspect-ratio: 113 / 76;
+  margin: 16px;
+  border-radius: var(--radius);
   overflow: hidden;
-  /* Dark edges (like TV lighting) on top of mowed-grass stripes */
+  /* Muted green mowing stripes, with faint cross-stripes for a checkerboard */
   background:
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.28)),
-    repeating-linear-gradient(to right, #2f8a4e 0, #2f8a4e 10%, #2a7d47 10%, #2a7d47 20%);
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.06) 0 12.5%, transparent 12.5% 25%),
+    repeating-linear-gradient(to right, hsl(150 30% 34%) 0 9%, hsl(150 30% 31%) 9% 18%);
 }
 
-/* Chalk lines: the empty divs from app.js, drawn with white borders */
-.halfway,
-.center-circle,
-.center-spot,
-.box {
+/* The white lines (an SVG made in app.js), stretched over the grass */
+.pitch-lines {
   position: absolute;
-  border: 2px solid rgba(255, 255, 255, 0.7);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.85);
 }
 
-.halfway {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  border-width: 0 0 0 2px; /* left border only = a line down the middle */
+.pitch-lines * {
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke; /* lines stay 2px however big the field is */
 }
 
-.center-circle {
-  height: 30%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%); /* center it exactly */
+.pitch-lines .spot {
+  fill: rgba(255, 255, 255, 0.85);
+  stroke: none;
 }
 
-.center-spot {
-  width: 6px;
-  height: 6px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+.pitch-lines .goal {
+  fill: rgba(255, 255, 255, 0.15);
 }
 
-.box {
-  top: 25%;
-  height: 50%;
-  width: 13%;
+/* The players' layer covers just the pitch (not the outer grass strip):
+   4 m of 113 = 3.54% at the sides, 4 m of 76 = 5.26% at top and bottom */
+.players {
+  position: absolute;
+  inset: 5.26% 3.54%;
+  display: flex; /* home half on the left, away half on the right */
 }
 
-.box.home {
-  left: -2px;
-}
-
-.box.away {
-  right: -2px;
-}
-
-/* Each team's half holds its lines of players */
 .half {
-  position: relative; /* sits above the chalk lines */
   flex: 1;
   display: flex;
-  padding: 3% 2%;
+  padding: 2%;
 }
 
 .half.home {
@@ -310,81 +508,158 @@ button.clear-all:hover {
   flex-direction: column;
   align-items: center;
   max-width: 100%;
+  /* Pop in after a short wait (--delay is set for each player in app.js) */
+  animation: pop-in 0.35s ease-out var(--delay, 0ms) both;
 }
 
-/* The round jersey dot with initials */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* People who turn on "reduce motion" on their device get no animation */
+@media (prefers-reduced-motion: reduce) {
+  .player {
+    animation: none;
+  }
+}
+
+/* The round token with initials (field and bench) */
 .dot {
-  width: 38px;
-  height: 38px;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 0.8rem;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  border: 2px solid;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
 }
 
-/* The player's name under the dot, in a dark label like TV graphics */
+/* The player's name under the token */
 .player-name {
   margin-top: 4px;
   max-width: 100%;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.55);
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.6;
   color: white;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis; /* long names end in "…" */
 }
 
-/* ---------- Phones: stand the field upright ---------- */
-/* Team 1 plays from the bottom, Team 2 from the top */
+/* ---------- The bench (Teams 3 and 4) ---------- */
+.bench {
+  margin-top: 16px;
+}
+
+.bench h3 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bench-team {
+  margin-bottom: 8px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid; /* app.js sets the bib color */
+  border-radius: var(--radius);
+}
+
+.bench-team h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.bench-stats {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.chip .dot {
+  width: 24px;
+  height: 24px;
+  font-size: 0.62rem;
+  border-width: 1px;
+  box-shadow: none;
+}
+
+/* ---------- Copy teams button and footer ---------- */
+.copy-row {
+  text-align: center;
+  margin-top: 16px;
+}
+
+.site-footer {
+  margin-top: 32px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: hsl(150 5% 40%);
+}
+
+/* ---------- Phones ---------- */
 @media (max-width: 560px) {
+  /* Stand the field upright: Team 1 plays from the bottom, Team 2 from the top */
   .pitch {
-    flex-direction: column-reverse; /* home half at the bottom */
-    aspect-ratio: 3 / 4.4;
+    aspect-ratio: 76 / 113;
+    margin: 12px;
     background:
-      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.28)),
-      repeating-linear-gradient(to bottom, #2f8a4e 0, #2f8a4e 10%, #2a7d47 10%, #2a7d47 20%);
+      repeating-linear-gradient(to right, rgba(0, 0, 0, 0.06) 0 12.5%, transparent 12.5% 25%),
+      repeating-linear-gradient(to bottom, hsl(150 30% 34%) 0 9%, hsl(150 30% 31%) 9% 18%);
   }
 
-  .halfway {
-    left: 0;
-    right: 0;
+  /* Turn the drawing a quarter turn so it fits the tall box.
+     Its width must equal the box's height and the other way around:
+     113 / 76 = 148.68%, and 76 / 113 = 67.26%. */
+  .pitch-lines {
+    inset: auto;
+    left: 50%;
     top: 50%;
-    bottom: auto;
-    border-width: 2px 0 0 0; /* now a line across */
+    width: 148.68%;
+    height: 67.26%;
+    transform: translate(-50%, -50%) rotate(-90deg);
   }
 
-  .center-circle {
-    height: auto;
-    width: 30%;
-  }
-
-  .box {
-    left: 25%;
-    width: 50%;
-    top: auto;
-    height: 11%;
-  }
-
-  .box.home {
-    left: 25%;
-    bottom: -2px;
-  }
-
-  .box.away {
-    right: auto;
-    top: -2px;
-  }
-
-  .half {
-    padding: 2% 2%;
+  .players {
+    inset: 3.54% 5.26%;
+    flex-direction: column-reverse; /* home half at the bottom */
   }
 
   .half.home {
@@ -405,84 +680,30 @@ button.clear-all:hover {
   }
 
   .dot {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
+    font-size: 0.7rem;
   }
 
   .scorebar {
-    padding: 10px 12px;
-    gap: 8px;
+    padding: 14px 16px;
   }
 
   .team-total {
-    font-size: 1.1rem;
-    margin: 0 2px;
+    font-size: 1.45rem;
   }
 }
 
-/* ---------- The bench (Teams 3 and 4) ---------- */
-.bench {
-  margin-top: 16px;
-}
-
-.bench h3 {
-  margin: 0 0 8px;
-}
-
-.bench-team {
-  background: white;
-  border-left: 6px solid var(--green); /* app.js swaps in the bib color */
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 10px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
-.bench-team h4 {
-  margin: 0 0 8px;
-}
-
-.bench-stats {
-  font-weight: normal;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 3px;
-  border-radius: 999px;
-  background: #f1f3f2;
-  font-size: 0.85rem;
-}
-
-.chip .dot {
-  width: 26px;
-  height: 26px;
-  font-size: 0.65rem;
-  border-color: rgba(0, 0, 0, 0.15);
-  box-shadow: none;
-}
-
-/* ---------- Copy Teams button ---------- */
-.copy-row {
-  text-align: center;
-  margin-top: 16px;
-}
-
-/* ---------- Small screens: stack the form fields ---------- */
+/* Small screens: stack the form fields */
 @media (max-width: 500px) {
   form,
   .controls {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  /* When stacked, "flex: 1" would squash the button's height, so turn it off */
+  button.primary {
+    flex: none;
   }
 }

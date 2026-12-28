@@ -27,9 +27,23 @@ let lastTeams = [];
 
 // ---------- Helper functions ----------
 
-// Turn a number like 3 into "★★★☆☆"
-function stars(skill) {
-  return "★".repeat(skill) + "☆".repeat(5 - skill);
+// Make a star rating like ★★★★★ where the first `skill` stars are lit
+// (gold) and the rest are dim. Two spans let CSS color them differently.
+function makeStars(skill) {
+  const box = document.createElement("span");
+  box.className = "stars";
+  box.title = `Skill ${skill} of 5`;
+
+  const lit = document.createElement("span");
+  lit.className = "on";
+  lit.textContent = "★".repeat(skill);
+
+  const dim = document.createElement("span");
+  dim.className = "off";
+  dim.textContent = "★".repeat(5 - skill);
+
+  box.append(lit, dim);
+  return box;
 }
 
 // Show an error message (or clear it by passing "")
@@ -107,21 +121,25 @@ function renderPlayers() {
   players.forEach((player, index) => {
     const li = document.createElement("li");
 
+    // A small gray circle with the player's initials
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.textContent = getInitials(player.name);
+
     const nameSpan = document.createElement("span");
     nameSpan.className = "name";
     nameSpan.textContent = player.name; // textContent = safe, shows as plain text
 
-    const starSpan = document.createElement("span");
-    starSpan.className = "stars";
-    starSpan.textContent = stars(player.skill);
+    const starSpan = makeStars(player.skill);
 
     const removeButton = document.createElement("button");
     removeButton.className = "remove";
     removeButton.textContent = "✕";
     removeButton.title = "Remove " + player.name;
+    removeButton.setAttribute("aria-label", "Remove " + player.name); // for screen readers
     removeButton.addEventListener("click", () => removePlayer(index));
 
-    li.append(nameSpan, starSpan, removeButton);
+    li.append(avatar, nameSpan, starSpan, removeButton);
     playerList.append(li);
   });
 
@@ -191,17 +209,17 @@ function makeTeams(playerArray, teamCount) {
 }
 
 // ---------- Drawing the matchup: both teams on one field ----------
-// Teams 1 and 2 face each other on one shared field, like a TV lineup
-// screen before kickoff. Any extra teams (3 and 4) wait on the bench.
+// Teams 1 and 2 face each other on one flat, top-down field.
+// Any extra teams (3 and 4) wait on the bench.
 
 // Pickup-style bib colors, one per team (in order).
 // "text" is the color of the initials, so they're readable on the bib.
-// "edge" (only for White) is used for card edges, since white on white is invisible.
+// "edge" is the outline color (white needs a dark one to be visible).
 const BIBS = [
-  { name: "Red", color: "#e53935", text: "white" },
-  { name: "Blue", color: "#1e63d6", text: "white" },
-  { name: "Yellow", color: "#fdd835", text: "#222" },
-  { name: "White", color: "#fafafa", text: "#222", edge: "#c3cbc6" },
+  { name: "Red", color: "#e5484d", text: "white", edge: "rgba(255, 255, 255, 0.9)" },
+  { name: "Blue", color: "#3e63dd", text: "white", edge: "rgba(255, 255, 255, 0.9)" },
+  { name: "Yellow", color: "#f5c518", text: "#1a1a1a", edge: "rgba(255, 255, 255, 0.9)" },
+  { name: "White", color: "#f4f4f5", text: "#1a1a1a", edge: "#4b524e" },
 ];
 
 // "Sam Lee" → "SL", "ana" → "AN"
@@ -242,21 +260,26 @@ function averageSkill(team) {
   return (team.total / team.players.length).toFixed(1);
 }
 
-// A round jersey dot showing the player's initials in the bib color
+// A round token in the bib color with the player's initials.
+// Used on the field and (smaller) on the bench.
 function makeDot(player, bib) {
   const dot = document.createElement("div");
   dot.className = "dot";
   dot.textContent = getInitials(player.name);
   dot.style.background = bib.color;
   dot.style.color = bib.text;
+  dot.style.borderColor = bib.edge;
   dot.title = `${player.name} (skill ${player.skill})`;
   return dot;
 }
 
-// A player on the field: jersey dot with their name under it
-function makeFieldPlayer(player, bib) {
+// A player on the field: token with their name under it.
+// delay = how long (in milliseconds) to wait before popping in.
+function makeFieldPlayer(player, bib, delay) {
   const wrap = document.createElement("div");
   wrap.className = "player";
+  // styles.css reads --delay for the pop-in animation
+  wrap.style.setProperty("--delay", delay + "ms");
 
   const label = document.createElement("div");
   label.className = "player-name";
@@ -277,7 +300,9 @@ function makeHalf(team, bib, side) {
     const line = document.createElement("div");
     line.className = "line";
     for (let i = 0; i < size; i++) {
-      line.append(makeFieldPlayer(team.players[next], bib));
+      // Players pop in one after another, the two teams taking turns
+      const delay = next * 90 + (side === "away" ? 45 : 0);
+      line.append(makeFieldPlayer(team.players[next], bib, delay));
       next++;
     }
     half.append(line);
@@ -297,52 +322,113 @@ function makeScoreSide(team, bib, side) {
   const swatch = document.createElement("span");
   swatch.className = "swatch";
   swatch.style.background = bib.color;
+  swatch.style.borderColor = bib.edge;
 
   const name = document.createElement("span");
   name.className = "team-name";
-  name.textContent = bib.name.toUpperCase();
+  name.textContent = bib.name;
 
-  const total = document.createElement("span");
+  top.append(swatch, name);
+
+  const total = document.createElement("div");
   total.className = "team-total";
   total.textContent = team.total;
   total.title = "Total skill";
-
-  top.append(swatch, name, total);
 
   const info = document.createElement("div");
   info.className = "team-info";
   info.textContent = `${team.players.length} players · avg ${averageSkill(team)}`;
 
-  box.append(top, info);
+  box.append(top, total, info);
   return box;
 }
 
-// The bar above the field: "RED 14  VS  15 BLUE"
+// The bar above the field: both teams' totals, with "vs" and the skill gap
 function makeScorebar(home, away) {
   const bar = document.createElement("div");
   bar.className = "scorebar";
 
-  const vs = document.createElement("div");
-  vs.className = "vs";
-  vs.textContent = "VS";
+  const middle = document.createElement("div");
+  middle.className = "vs";
 
-  bar.append(makeScoreSide(home, BIBS[0], "home"), vs, makeScoreSide(away, BIBS[1], "away"));
+  const vs = document.createElement("span");
+  vs.textContent = "vs";
+
+  // How far apart the two totals are (Math.abs turns -2 into 2)
+  const gap = Math.abs(home.total - away.total);
+  const gapText = document.createElement("span");
+  gapText.className = "gap";
+  gapText.textContent = gap === 0 ? "Even" : `Gap ${gap}`;
+
+  middle.append(vs, gapText);
+
+  bar.append(makeScoreSide(home, BIBS[0], "home"), middle, makeScoreSide(away, BIBS[1], "away"));
   return bar;
 }
 
-// The shared field: chalk lines, then Team 1's half and Team 2's half
+// ---- The field markings, drawn with SVG ----
+// SVG shapes need a special "namespace", so we use createElementNS
+// instead of createElement. svgEl() makes one and sets its attributes.
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgEl(tag, attributes) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const name in attributes) {
+    el.setAttribute(name, attributes[name]);
+  }
+  return el;
+}
+
+// All the white lines of a real pitch, measured in meters.
+// A pitch is 105 m long and 68 m wide. The viewBox adds 4 m of grass
+// around the edge (from -4 to 109 across, -4 to 72 down).
+function makePitchLines() {
+  const svg = svgEl("svg", { viewBox: "-4 -4 113 76", class: "pitch-lines", "aria-hidden": "true" });
+
+  const shapes = [
+    ["rect", { x: 0, y: 0, width: 105, height: 68 }], // outer lines
+    ["line", { x1: 52.5, y1: 0, x2: 52.5, y2: 68 }], // halfway line
+    ["circle", { cx: 52.5, cy: 34, r: 9.15 }], // center circle
+    ["circle", { cx: 52.5, cy: 34, r: 0.5, class: "spot" }], // center spot
+
+    // Left end (Team 1's goal)
+    ["rect", { x: 0, y: 13.84, width: 16.5, height: 40.32 }], // penalty box
+    ["rect", { x: 0, y: 24.84, width: 5.5, height: 18.32 }], // 6-yard box
+    ["circle", { cx: 11, cy: 34, r: 0.5, class: "spot" }], // penalty spot
+    ["path", { d: "M16.5 26.69 A9.15 9.15 0 0 1 16.5 41.31" }], // the "D" arc
+    ["rect", { x: -2, y: 30.34, width: 2, height: 7.32, class: "goal" }], // goal
+
+    // Right end (Team 2's goal), the mirror image
+    ["rect", { x: 88.5, y: 13.84, width: 16.5, height: 40.32 }],
+    ["rect", { x: 99.5, y: 24.84, width: 5.5, height: 18.32 }],
+    ["circle", { cx: 94, cy: 34, r: 0.5, class: "spot" }],
+    ["path", { d: "M88.5 26.69 A9.15 9.15 0 0 0 88.5 41.31" }],
+    ["rect", { x: 105, y: 30.34, width: 2, height: 7.32, class: "goal" }],
+
+    // Corner arcs (little quarter circles in each corner)
+    ["path", { d: "M1 0 A1 1 0 0 1 0 1" }],
+    ["path", { d: "M104 0 A1 1 0 0 0 105 1" }],
+    ["path", { d: "M0 67 A1 1 0 0 1 1 68" }],
+    ["path", { d: "M104 68 A1 1 0 0 1 105 67" }],
+  ];
+
+  shapes.forEach(([tag, attributes]) => {
+    svg.append(svgEl(tag, attributes));
+  });
+  return svg;
+}
+
+// The shared field: the lines, then Team 1's half and Team 2's half
 function makePitch(home, away) {
   const pitch = document.createElement("div");
   pitch.className = "pitch";
 
-  // Chalk markings are empty divs; styles.css draws them with borders
-  ["halfway", "center-circle", "center-spot", "box home", "box away"].forEach((name) => {
-    const mark = document.createElement("div");
-    mark.className = name;
-    pitch.append(mark);
-  });
+  // The players sit in a layer on top of the lines
+  const playersLayer = document.createElement("div");
+  playersLayer.className = "players";
+  playersLayer.append(makeHalf(home, BIBS[0], "home"), makeHalf(away, BIBS[1], "away"));
 
-  pitch.append(makeHalf(home, BIBS[0], "home"), makeHalf(away, BIBS[1], "away"));
+  pitch.append(makePitchLines(), playersLayer);
   return pitch;
 }
 
@@ -352,7 +438,7 @@ function makeBench(teams) {
   bench.className = "bench";
 
   const heading = document.createElement("h3");
-  heading.textContent = "⏳ Next up (winner stays on)";
+  heading.textContent = "Next up · winner stays on";
   bench.append(heading);
 
   // slice(2) skips Teams 1 and 2, who are already on the field
@@ -362,14 +448,14 @@ function makeBench(teams) {
 
     const card = document.createElement("div");
     card.className = "bench-team";
-    card.style.borderLeftColor = bib.edge || bib.color; // "||" means: use edge if there is one, otherwise color
+    card.style.borderLeftColor = bib.color === "#f4f4f5" ? bib.edge : bib.color;
 
     const title = document.createElement("h4");
     title.textContent = `Team ${number} · ${bib.name}`;
 
     const stats = document.createElement("span");
     stats.className = "bench-stats";
-    stats.textContent = ` Total ${team.total} · avg ${averageSkill(team)}`;
+    stats.textContent = `Total ${team.total} · avg ${averageSkill(team)}`;
     title.append(stats);
 
     const chips = document.createElement("div");
@@ -427,10 +513,10 @@ function copyTeams() {
   navigator.clipboard
     .writeText(text)
     .then(() => {
-      copyButton.textContent = "✓ Copied!";
+      copyButton.textContent = "Copied ✓";
       // After 2 seconds, change the button back
       setTimeout(() => {
-        copyButton.textContent = "📋 Copy Teams";
+        copyButton.textContent = "Copy teams";
       }, 2000);
     })
     .catch(() => {
@@ -474,3 +560,103 @@ clearAllButton.addEventListener("click", clearAllPlayers);
 // When the page first loads, bring back any saved players and draw them
 players = loadPlayers();
 renderPlayers();
+
+// ---------- Reactive background (dots that lift near the mouse) ----------
+// A faint grid of tiny dots is drawn on a <canvas> behind the page.
+// Dots close to the mouse rise a few pixels and glow a little brighter,
+// then smoothly settle back down when the mouse moves away.
+
+const bgCanvas = document.getElementById("bg");
+const bgContext = bgCanvas.getContext("2d"); // the "pen" we draw with
+
+const DOT_SPACING = 26; // pixels between dots
+const MOUSE_REACH = 140; // how far from the mouse dots react
+const MAX_LIFT = 3; // how many pixels a dot rises, at most
+
+let dots = []; // each dot: { x, y, lift } where lift goes from 0 (flat) to 1 (fully up)
+const mouse = { x: -9999, y: -9999 }; // starts far off screen
+let isAnimating = false;
+
+// People who turn on "reduce motion" on their device get still dots
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Size the canvas to the window and lay out the grid of dots
+function setupBackground() {
+  // Draw at the screen's real pixel density so dots look sharp
+  const ratio = window.devicePixelRatio || 1;
+  bgCanvas.width = window.innerWidth * ratio;
+  bgCanvas.height = window.innerHeight * ratio;
+  bgContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+  dots = [];
+  for (let y = DOT_SPACING / 2; y < window.innerHeight; y += DOT_SPACING) {
+    for (let x = DOT_SPACING / 2; x < window.innerWidth; x += DOT_SPACING) {
+      dots.push({ x: x, y: y, lift: 0 });
+    }
+  }
+  drawBackground();
+}
+
+// Draw every dot once. Returns true if some dots are still moving.
+function drawBackground() {
+  bgContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  let stillMoving = false;
+
+  dots.forEach((dot) => {
+    // How close is the mouse? 1 = right on top, 0 = out of reach
+    const distance = Math.hypot(dot.x - mouse.x, dot.y - mouse.y);
+    const target = distance < MOUSE_REACH ? 1 - distance / MOUSE_REACH : 0;
+
+    // Move 15% of the way toward the target each frame, for a smooth ease
+    dot.lift += (target - dot.lift) * 0.15;
+    if (Math.abs(target - dot.lift) > 0.002) {
+      stillMoving = true;
+    }
+
+    const lift = dot.lift * dot.lift; // squaring makes the edge of the effect softer
+
+    // Raised dots are brighter, a bit bigger, and drawn a few pixels higher
+    bgContext.fillStyle = `hsla(150, 30%, 85%, ${0.07 + lift * 0.3})`;
+    bgContext.beginPath();
+    bgContext.arc(dot.x, dot.y - lift * MAX_LIFT, 1 + lift * 0.9, 0, Math.PI * 2);
+    bgContext.fill();
+  });
+
+  return stillMoving;
+}
+
+// Keep drawing (about 60 times a second) until every dot has settled,
+// then stop, so it uses no battery while nothing is moving
+function animateBackground() {
+  if (drawBackground()) {
+    requestAnimationFrame(animateBackground);
+  } else {
+    isAnimating = false;
+  }
+}
+
+function startAnimating() {
+  if (!isAnimating) {
+    isAnimating = true;
+    requestAnimationFrame(animateBackground);
+  }
+}
+
+setupBackground();
+window.addEventListener("resize", setupBackground);
+
+if (!reduceMotion) {
+  // Follow the mouse (or a finger dragging on a phone)
+  window.addEventListener("pointermove", (event) => {
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+    startAnimating();
+  });
+
+  // When the mouse leaves the window, let the dots settle back down
+  document.documentElement.addEventListener("pointerleave", () => {
+    mouse.x = -9999;
+    mouse.y = -9999;
+    startAnimating();
+  });
+}
