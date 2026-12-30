@@ -422,8 +422,54 @@ button.star:hover {
   border: 1px solid;
 }
 
-.team-name {
+/* Long team names get cut off with "…" instead of squashing the layout */
+.score-side,
+.score-top {
+  min-width: 0;
+}
+
+/* The team name is a button you can tap to rename */
+button.team-name {
+  height: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  font-size: 1rem;
   font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A faint pencil after the name, so people know they can rename it */
+button.team-name::after {
+  content: "\00a0✎"; /* \00a0 = a space that never breaks, so the pencil stays with the last word */
+  font-weight: 400;
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+button.team-name:hover {
+  background: none;
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+}
+
+/* The text box that appears while renaming */
+.team-name-input {
+  height: 30px;
+  width: 100%;
+  max-width: 180px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.score-side.away .team-name-input {
+  text-align: right;
 }
 
 .team-total {
@@ -785,6 +831,26 @@ button.chip.selected {
 
   .team-total {
     font-size: 1.45rem;
+  }
+
+  /* Narrow screen: let long team names wrap onto a second line
+     instead of being cut off */
+  button.team-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+    text-align: left;
+  }
+
+  .score-side.away button.team-name {
+    text-align: right;
+  }
+
+  /* iPhones zoom in when you tap a text box with text under 16px,
+     so use 16px on phones */
+  input,
+  select {
+    font-size: 16px;
   }
 }
 

@@ -193,6 +193,7 @@ function clearAllPlayers() {
   lastTeams = [];
   selectedSpot = null;
   justSwapped = [];
+  editingTeam = null;
   teamsArea.innerHTML = "";
   copyButton.hidden = true;
   showMessage("");
@@ -301,6 +302,111 @@ function makeDot(player, bib) {
   dot.style.borderColor = bib.edge;
   dot.title = `${player.name} (skill ${player.skill})`;
   return dot;
+}
+
+// ---- Team names ----
+// Each team gets a fun name like "Red Rockets": its bib color plus a word.
+// (The words avoid famous club nicknames such as "Red Devils".)
+const NAME_WORDS = [
+  "Rockets", "Comets", "Sharks", "Falcons", "Storm", "Dragons",
+  "Tigers", "Panthers", "Vipers", "Titans", "Meteors", "Cyclones",
+  "Strikers", "Rhinos", "Jets", "Mustangs",
+];
+
+// Names the user typed in, saved in the browser, like { 0: "Chris's Crew" }.
+// The number is the team's place (0 = Team 1), so a custom name sticks to
+// that team every time you make teams.
+const NAMES_KEY = "soccer-team-names";
+let customNames = loadCustomNames();
+
+// Which team's name is being edited right now (or null)
+let editingTeam = null;
+
+function loadCustomNames() {
+  try {
+    return JSON.parse(localStorage.getItem(NAMES_KEY)) || {};
+  } catch (error) {
+    return {}; // saved text was broken, so start fresh
+  }
+}
+
+function saveCustomNames() {
+  localStorage.setItem(NAMES_KEY, JSON.stringify(customNames));
+}
+
+// A random word from the list
+function randomNameWord() {
+  return NAME_WORDS[Math.floor(Math.random() * NAME_WORDS.length)];
+}
+
+// Give every team a name: the custom one if there is one, else a random one.
+// Shuffling the words first means no two teams get the same word.
+function assignTeamNames(teams) {
+  const words = shuffle(NAME_WORDS);
+  teams.forEach((team, i) => {
+    team.name = customNames[i] || `${BIBS[i].name} ${words[i]}`;
+  });
+}
+
+// The team's name: a button you can tap to rename, or a text box while editing
+function makeTeamName(team, teamIndex) {
+  if (editingTeam === teamIndex) {
+    const input = document.createElement("input");
+    input.className = "team-name-input";
+    input.value = team.name;
+    input.maxLength = 24;
+    input.setAttribute("aria-label", "Team name");
+    // Enter saves, Escape cancels, and clicking away also saves
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        finishRename(teamIndex, input.value);
+      } else if (event.key === "Escape") {
+        finishRename(teamIndex, null);
+      }
+    });
+    input.addEventListener("blur", () => finishRename(teamIndex, input.value));
+    return input;
+  }
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "team-name";
+  button.textContent = team.name;
+  button.title = "Tap to rename";
+  button.addEventListener("click", () => startRename(teamIndex));
+  return button;
+}
+
+function startRename(teamIndex) {
+  editingTeam = teamIndex;
+  renderTeams(lastTeams, false);
+  // Put the cursor in the new text box, with the old name selected
+  const input = teamsArea.querySelector(".team-name-input");
+  input.focus();
+  input.select();
+}
+
+// newName is the typed text, or null to cancel
+function finishRename(teamIndex, newName) {
+  if (editingTeam !== teamIndex) {
+    return; // already finished (Enter and blur can both happen)
+  }
+  editingTeam = null;
+
+  if (newName !== null) {
+    const clean = newName.trim();
+    if (clean === "") {
+      // An empty name means "go back to a random name"
+      delete customNames[teamIndex];
+      lastTeams[teamIndex].name = `${BIBS[teamIndex].name} ${randomNameWord()}`;
+    } else {
+      customNames[teamIndex] = clean;
+      lastTeams[teamIndex].name = clean;
+    }
+    saveCustomNames();
+  }
+
+  renderTeams(lastTeams, false);
 }
 
 // ---- Tap to swap ----
@@ -423,7 +529,7 @@ function makeHalf(team, bib, side, teamIndex) {
 }
 
 // One side of the bar above the field: color, name, total, and info
-function makeScoreSide(team, bib, side) {
+function makeScoreSide(team, bib, side, teamIndex) {
   const box = document.createElement("div");
   box.className = "score-side " + side;
 
@@ -435,11 +541,7 @@ function makeScoreSide(team, bib, side) {
   swatch.style.background = bib.color;
   swatch.style.borderColor = bib.edge;
 
-  const name = document.createElement("span");
-  name.className = "team-name";
-  name.textContent = bib.name;
-
-  top.append(swatch, name);
+  top.append(swatch, makeTeamName(team, teamIndex));
 
   const total = document.createElement("div");
   total.className = "team-total";
@@ -473,7 +575,7 @@ function makeScorebar(home, away) {
 
   middle.append(vs, gapText);
 
-  bar.append(makeScoreSide(home, BIBS[0], "home"), middle, makeScoreSide(away, BIBS[1], "away"));
+  bar.append(makeScoreSide(home, BIBS[0], "home", 0), middle, makeScoreSide(away, BIBS[1], "away", 1));
   return bar;
 }
 
@@ -562,12 +664,12 @@ function makeBench(teams) {
     card.style.borderLeftColor = bib.color === "#f4f4f5" ? bib.edge : bib.color;
 
     const title = document.createElement("h4");
-    title.textContent = `Team ${number} · ${bib.name}`;
 
     const stats = document.createElement("span");
     stats.className = "bench-stats";
-    stats.textContent = `Total ${team.total} · avg ${averageSkill(team)}`;
-    title.append(stats);
+    stats.textContent = `${bib.name} bibs · total ${team.total} · avg ${averageSkill(team)}`;
+    // number - 1 is this team's place in the teams list (Team 3 → 2)
+    title.append(makeTeamName(team, number - 1), stats);
 
     const chips = document.createElement("div");
     chips.className = "chips";
@@ -607,13 +709,13 @@ function renderTeams(teams, animate) {
 // ---------- Copying the teams as text ----------
 
 // Turn the teams into plain text, ready to paste into a group chat:
-//   Team 1, Red bibs (total 9)
+//   Red Rockets (Red bibs, total 9)
 //   - Sam
 //   - Ana
 function teamsToText(teams) {
   const blocks = teams.map((team, i) => {
     const names = team.players.map((player) => "- " + player.name);
-    return `Team ${i + 1}, ${BIBS[i].name} bibs (total ${team.total})\n` + names.join("\n");
+    return `${team.name} (${BIBS[i].name} bibs, total ${team.total})\n` + names.join("\n");
   });
   return "⚽ Today's teams\n\n" + blocks.join("\n\n");
 }
@@ -663,6 +765,8 @@ makeTeamsButton.addEventListener("click", () => {
   lastTeams = makeTeams(players, teamCount);
   selectedSpot = null; // new teams, so forget any picked player
   justSwapped = [];
+  editingTeam = null;
+  assignTeamNames(lastTeams);
   renderTeams(lastTeams, true);
   copyButton.hidden = false; // teams exist now, so show the Copy button
 });
