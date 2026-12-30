@@ -304,18 +304,44 @@ button.remove:hover {
   white-space: nowrap;
 }
 
+/* The five tappable stars in each player row */
 .stars {
-  font-size: 0.9rem;
-  letter-spacing: 1px;
+  display: inline-flex;
   white-space: nowrap;
 }
 
-.stars .on {
+/* Each star is a small button, so undo the normal button look */
+button.star {
+  width: 24px;
+  height: 28px; /* big enough to tap with a finger */
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  color: hsl(150 5% 24%); /* dim */
+  background: none;
+  border: none;
+  border-radius: 4px;
+  transition: color 0.1s, transform 0.1s;
+}
+
+button.star.on {
+  color: var(--gold); /* lit */
+}
+
+/* Hover preview: light up every star up to the one under the mouse.
+   First all stars light up, then "~" (the stars after the hovered one)
+   turn dim again. */
+.stars:hover button.star {
   color: var(--gold);
 }
 
-.stars .off {
+.stars button.star:hover ~ button.star {
   color: hsl(150 5% 24%);
+}
+
+button.star:hover {
+  background: none;
+  transform: scale(1.2);
 }
 
 /* ---------- Empty state (no players yet) ---------- */

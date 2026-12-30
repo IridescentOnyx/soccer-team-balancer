@@ -33,23 +33,45 @@ let justSwapped = [];
 
 // ---------- Helper functions ----------
 
-// Make a star rating like ★★★★★ where the first `skill` stars are lit
-// (gold) and the rest are dim. Two spans let CSS color them differently.
-function makeStars(skill) {
+// Five tappable stars for a player in the list. The first `skill` stars
+// are lit (gold). Tapping a star sets the skill: tap the 4th star → skill 4.
+function makeStarPicker(player, index) {
   const box = document.createElement("span");
   box.className = "stars";
-  box.title = `Skill ${skill} of 5`;
+  box.setAttribute("role", "group"); // tells screen readers these 5 belong together
+  box.setAttribute("aria-label", `${player.name}'s skill`);
 
-  const lit = document.createElement("span");
-  lit.className = "on";
-  lit.textContent = "★".repeat(skill);
-
-  const dim = document.createElement("span");
-  dim.className = "off";
-  dim.textContent = "★".repeat(5 - skill);
-
-  box.append(lit, dim);
+  for (let value = 1; value <= 5; value++) {
+    const star = document.createElement("button");
+    star.type = "button";
+    star.className = value <= player.skill ? "star on" : "star";
+    star.textContent = "★";
+    star.title = `Set skill to ${value}`;
+    star.setAttribute("aria-label", value === 1 ? "1 star" : `${value} stars`);
+    star.setAttribute("aria-pressed", value === player.skill);
+    star.addEventListener("click", () => setSkill(index, value));
+    box.append(star);
+  }
   return box;
+}
+
+// Change a player's skill, save it, and redraw
+function setSkill(index, skill) {
+  if (players[index].skill === skill) {
+    return; // nothing changed
+  }
+  players[index].skill = skill;
+  savePlayers();
+  renderPlayers();
+
+  // If teams are on screen, they hold these same player objects, so just
+  // add up each team's total again and redraw (no reshuffle)
+  if (lastTeams.length > 0) {
+    lastTeams.forEach((team) => {
+      team.total = team.players.reduce((sum, p) => sum + p.skill, 0);
+    });
+    renderTeams(lastTeams, false);
+  }
 }
 
 // Show an error message (or clear it by passing "")
@@ -136,7 +158,7 @@ function renderPlayers() {
     nameSpan.className = "name";
     nameSpan.textContent = player.name; // textContent = safe, shows as plain text
 
-    const starSpan = makeStars(player.skill);
+    const starSpan = makeStarPicker(player, index);
 
     const removeButton = document.createElement("button");
     removeButton.className = "remove";
