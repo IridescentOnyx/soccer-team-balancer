@@ -25,6 +25,12 @@ const clearAllButton = document.getElementById("clear-all");
 // The most recent teams we made (so the Copy button knows what to copy)
 let lastTeams = [];
 
+// Tap-to-swap: which player is picked right now (or null if none),
+// written as { team: 0, index: 2 } = Team 1's third player
+let selectedSpot = null;
+// The two players that just traded places (so they can flash)
+let justSwapped = [];
+
 // ---------- Helper functions ----------
 
 // Make a star rating like ★★★★★ where the first `skill` stars are lit
@@ -163,6 +169,8 @@ function clearAllPlayers() {
 
   // The old teams don't make sense anymore, so clear them too
   lastTeams = [];
+  selectedSpot = null;
+  justSwapped = [];
   teamsArea.innerHTML = "";
   copyButton.hidden = true;
   showMessage("");
@@ -263,7 +271,7 @@ function averageSkill(team) {
 // A round token in the bib color with the player's initials.
 // Used on the field and (smaller) on the bench.
 function makeDot(player, bib) {
-  const dot = document.createElement("div");
+  const dot = document.createElement("span");
   dot.className = "dot";
   dot.textContent = getInitials(player.name);
   dot.style.background = bib.color;
@@ -273,25 +281,106 @@ function makeDot(player, bib) {
   return dot;
 }
 
-// A player on the field: token with their name under it.
+// ---- Tap to swap ----
+
+// Is this the player that's currently picked?
+function isSelected(teamIndex, playerIndex) {
+  return (
+    selectedSpot !== null &&
+    selectedSpot.team === teamIndex &&
+    selectedSpot.index === playerIndex
+  );
+}
+
+// Make a player's element tappable, and mark it if it's picked or just swapped
+function makeSwappable(element, player, bib, teamIndex, playerIndex) {
+  element.type = "button";
+  element.addEventListener("click", () => handlePlayerTap(teamIndex, playerIndex));
+  element.setAttribute("aria-label", `${player.name}, ${bib.name} team, skill ${player.skill}`);
+  element.setAttribute("aria-pressed", isSelected(teamIndex, playerIndex)); // for screen readers
+
+  if (isSelected(teamIndex, playerIndex)) {
+    element.classList.add("selected");
+  }
+  if (justSwapped.includes(player)) {
+    element.classList.add("swapped");
+  }
+}
+
+// Trade two players between teams, and fix both teams' totals
+function swapPlayers(a, b) {
+  const teamA = lastTeams[a.team];
+  const teamB = lastTeams[b.team];
+  const playerA = teamA.players[a.index];
+  const playerB = teamB.players[b.index];
+
+  // Each player takes the other's spot (so they also take their position)
+  teamA.players[a.index] = playerB;
+  teamB.players[b.index] = playerA;
+
+  // Team A loses playerA's skill and gains playerB's, and the other way around
+  teamA.total += playerB.skill - playerA.skill;
+  teamB.total += playerA.skill - playerB.skill;
+
+  justSwapped = [playerA, playerB];
+}
+
+// What happens when someone taps a player
+function handlePlayerTap(teamIndex, playerIndex) {
+  justSwapped = [];
+  const tapped = { team: teamIndex, index: playerIndex };
+
+  if (selectedSpot === null || selectedSpot.team === teamIndex) {
+    // Nobody picked yet, or a player on the same team: pick this one.
+    // (Tapping the picked player again un-picks them.)
+    selectedSpot = isSelected(teamIndex, playerIndex) ? null : tapped;
+  } else {
+    // A player on another team is already picked: swap them!
+    swapPlayers(selectedSpot, tapped);
+    selectedSpot = null;
+  }
+
+  renderTeams(lastTeams, false); // redraw, without the pop-in animation
+}
+
+// The line of help text under the field
+function makeSwapHint(teams) {
+  const hint = document.createElement("p");
+  hint.className = "swap-hint";
+
+  if (selectedSpot !== null) {
+    const picked = teams[selectedSpot.team].players[selectedSpot.index];
+    hint.textContent = `Now tap a player on another team to swap with ${picked.name}.`;
+    hint.classList.add("active");
+  } else if (justSwapped.length === 2) {
+    hint.textContent = `Swapped ${justSwapped[0].name} and ${justSwapped[1].name}.`;
+  } else {
+    hint.textContent = "Tip: tap two players on different teams to swap them.";
+  }
+  return hint;
+}
+
+// A player on the field: a tappable token with their name under it.
 // delay = how long (in milliseconds) to wait before popping in.
-function makeFieldPlayer(player, bib, delay) {
-  const wrap = document.createElement("div");
+function makeFieldPlayer(player, bib, delay, teamIndex, playerIndex) {
+  const wrap = document.createElement("button");
   wrap.className = "player";
   // styles.css reads --delay for the pop-in animation
   wrap.style.setProperty("--delay", delay + "ms");
 
-  const label = document.createElement("div");
+  const label = document.createElement("span");
   label.className = "player-name";
   label.textContent = player.name;
 
   wrap.append(makeDot(player, bib), label);
+  makeSwappable(wrap, player, bib, teamIndex, playerIndex);
   return wrap;
 }
 
 // One team's half of the field. side is "home" (Team 1) or "away" (Team 2).
 // The strongest players are first in the list, so they go in the back line.
-function makeHalf(team, bib, side) {
+// teamIndex is 0 for Team 1 and 1 for Team 2 (needed for swapping).
+function makeHalf(team, bib, side, teamIndex) {
   const half = document.createElement("div");
   half.className = "half " + side;
 
@@ -302,7 +391,7 @@ function makeHalf(team, bib, side) {
     for (let i = 0; i < size; i++) {
       // Players pop in one after another, the two teams taking turns
       const delay = next * 90 + (side === "away" ? 45 : 0);
-      line.append(makeFieldPlayer(team.players[next], bib, delay));
+      line.append(makeFieldPlayer(team.players[next], bib, delay, teamIndex, next));
       next++;
     }
     half.append(line);
@@ -426,7 +515,7 @@ function makePitch(home, away) {
   // The players sit in a layer on top of the lines
   const playersLayer = document.createElement("div");
   playersLayer.className = "players";
-  playersLayer.append(makeHalf(home, BIBS[0], "home"), makeHalf(away, BIBS[1], "away"));
+  playersLayer.append(makeHalf(home, BIBS[0], "home", 0), makeHalf(away, BIBS[1], "away", 1));
 
   pitch.append(makePitchLines(), playersLayer);
   return pitch;
@@ -460,12 +549,14 @@ function makeBench(teams) {
 
     const chips = document.createElement("div");
     chips.className = "chips";
-    team.players.forEach((player) => {
-      const chip = document.createElement("span");
+    team.players.forEach((player, playerIndex) => {
+      const chip = document.createElement("button");
       chip.className = "chip";
       const name = document.createElement("span");
       name.textContent = player.name;
       chip.append(makeDot(player, bib), name);
+      // number - 1 is this team's place in the teams list (Team 3 → 2)
+      makeSwappable(chip, player, bib, number - 1, playerIndex);
       chips.append(chip);
     });
 
@@ -476,13 +567,14 @@ function makeBench(teams) {
   return bench;
 }
 
-// Draw the matchup (and the bench, when there are more than 2 teams)
-function renderTeams(teams) {
+// Draw the matchup (and the bench, when there are more than 2 teams).
+// animate = true makes the players pop in (only when teams are first made).
+function renderTeams(teams, animate) {
   teamsArea.innerHTML = "";
 
   const matchup = document.createElement("div");
-  matchup.className = "matchup";
-  matchup.append(makeScorebar(teams[0], teams[1]), makePitch(teams[0], teams[1]));
+  matchup.className = animate ? "matchup animate" : "matchup";
+  matchup.append(makeScorebar(teams[0], teams[1]), makePitch(teams[0], teams[1]), makeSwapHint(teams));
   teamsArea.append(matchup);
 
   if (teams.length > 2) {
@@ -547,7 +639,9 @@ makeTeamsButton.addEventListener("click", () => {
 
   showMessage("");
   lastTeams = makeTeams(players, teamCount);
-  renderTeams(lastTeams);
+  selectedSpot = null; // new teams, so forget any picked player
+  justSwapped = [];
+  renderTeams(lastTeams, true);
   copyButton.hidden = false; // teams exist now, so show the Copy button
 });
 

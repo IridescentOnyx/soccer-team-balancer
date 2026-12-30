@@ -503,12 +503,28 @@ button.remove:hover {
   align-items: center;
 }
 
-.player {
+/* Each player is a button (for tap-to-swap), so undo the normal button look */
+button.player {
   display: flex;
   flex-direction: column;
   align-items: center;
   max-width: 100%;
-  /* Pop in after a short wait (--delay is set for each player in app.js) */
+  height: auto;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.player:hover {
+  background: none;
+}
+
+/* Pop in after a short wait (--delay is set for each player in app.js).
+   Only right after "Make teams", not after every swap. */
+.matchup.animate .player {
   animation: pop-in 0.35s ease-out var(--delay, 0ms) both;
 }
 
@@ -525,9 +541,54 @@ button.remove:hover {
 
 /* People who turn on "reduce motion" on their device get no animation */
 @media (prefers-reduced-motion: reduce) {
-  .player {
-    animation: none;
+  .matchup.animate .player,
+  .swapped .dot {
+    animation: none !important;
   }
+}
+
+/* ---- Tap to swap ---- */
+.dot {
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+/* A token grows a little when you hover over it */
+button.player:hover .dot,
+button.chip:hover .dot {
+  transform: scale(1.08);
+}
+
+/* The picked player: bigger, with a white ring around it */
+.selected .dot,
+button.player.selected:hover .dot {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 3px white, var(--shadow);
+}
+
+/* The two players that just swapped: a white ring that fades out */
+.swapped .dot {
+  animation: swap-flash 0.8s ease-out;
+}
+
+@keyframes swap-flash {
+  from {
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.75);
+  }
+  to {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), var(--shadow);
+  }
+}
+
+/* The help text under the field */
+.swap-hint {
+  margin: -4px 16px 14px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.swap-hint.active {
+  color: var(--text); /* brighter while a player is picked */
 }
 
 /* The round token with initials (field and bench) */
@@ -602,15 +663,22 @@ button.remove:hover {
   gap: 6px;
 }
 
-.chip {
+/* Bench players are buttons too (tap to swap them onto the field) */
+button.chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  height: auto;
   padding: 3px 10px 3px 3px;
   border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 0.85rem;
+  font-weight: 400;
+}
+
+button.chip.selected {
+  border-color: white;
 }
 
 .chip .dot {
